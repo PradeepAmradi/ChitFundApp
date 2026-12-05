@@ -16,8 +16,9 @@ class App {
     setupEventListeners() {
         // Navigation
         document.addEventListener('click', (e) => {
-            if (e.target.classList.contains('nav-btn')) {
-                const page = e.target.dataset.page;
+            const navButton = e.target.closest('.nav-btn');
+            if (navButton) {
+                const page = navButton.dataset.page;
                 if (page) {
                     this.navigateToPage(page);
                 }
@@ -31,6 +32,7 @@ class App {
 
         // Window events
         window.addEventListener('popstate', (e) => {
+            this.currentChitId = e.state?.chitId;
             const page = e.state?.page || 'dashboard';
             this.navigateToPage(page, false);
         });
@@ -148,6 +150,21 @@ class App {
         document.getElementById('login-section').classList.add('hidden');
         document.getElementById('main-section').classList.remove('hidden');
         this.isAuthenticated = true;
+        this.currentPage = 'dashboard';
+        this.updateNavigation('dashboard');
+        const name = this.currentUser?.name || this.currentUser?.email || 'Your account';
+        document.getElementById('user-name').textContent = name;
+        document.getElementById('user-avatar').textContent = name.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
+    }
+
+    updateNavigation(page) {
+        const navPage = ['chit-details', 'invite-members'].includes(page) ? 'chits' : page;
+        document.querySelectorAll('.nav-btn[data-page]').forEach(button => {
+            const active = button.dataset.page === navPage;
+            button.classList.toggle('active', active);
+            if (active) button.setAttribute('aria-current', 'page');
+            else button.removeAttribute('aria-current');
+        });
     }
 
     navigateToPage(page, updateHistory = true) {
@@ -157,10 +174,7 @@ class App {
         }
 
         // Update active nav button
-        document.querySelectorAll('.nav-btn').forEach(btn => {
-            btn.classList.remove('active');
-        });
-        document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+        this.updateNavigation(page);
 
         // Update current page
         this.currentPage = page;
@@ -176,6 +190,7 @@ class App {
 
     async loadPageContent(page) {
         const contentArea = document.getElementById('content-area');
+        contentArea.setAttribute('aria-busy', 'true');
         
         // Show loading
         contentArea.innerHTML = `
@@ -227,6 +242,13 @@ class App {
                     </button>
                 </div>
             `;
+        } finally {
+            contentArea.setAttribute('aria-busy', 'false');
+            const heading = contentArea.querySelector('h2');
+            if (heading) {
+                heading.setAttribute('tabindex', '-1');
+                heading.focus({ preventScroll: true });
+            }
         }
     }
 
@@ -236,11 +258,13 @@ class App {
         try {
             // Load user's chits for dashboard stats
             const chitsResponse = await chitAPI.getChits();
-            const chits = chitsResponse.success ? chitsResponse.data : [];
+            if (!chitsResponse.success) throw new Error(chitsResponse.message || 'Unable to load your chits');
+            const chits = chitsResponse.data;
             
             const activeChits = chits.filter(chit => chit.status === 'ACTIVE').length;
             const totalChits = chits.length;
             const openChits = chits.filter(chit => chit.status === 'OPEN').length;
+            const totalFund = chits.reduce((total, chit) => total + chit.fundAmount, 0);
 
             contentArea.innerHTML = `
                 <div class="dashboard">
@@ -249,8 +273,19 @@ class App {
                         Using ${API_CONFIG.useMockData ? 'Mock' : 'Live'} Data
                     </div>
                     
-                    <h2>Dashboard</h2>
+                    <div class="page-header">
+                        <div><p class="eyebrow">YOUR WORKSPACE, AT A GLANCE</p><h2>Overview</h2><p>Stay connected to your funds and the people behind them.</p></div>
+                        <button class="btn btn-primary" onclick="app.navigateToPage('create-chit')"><i class="fas fa-plus"></i> Create a chit</button>
+                    </div>
+                    <div class="dashboard-hero">
+                        <div><span class="hero-kicker">BETTER SAVING STARTS TOGETHER</span><h3>Small contributions.<br>Shared possibilities.</h3><p>Organize your community's savings with confidence.</p>
+                        <button class="btn btn-light" onclick="app.navigateToPage('chits')">Explore your chits <i class="fas fa-arrow-right"></i></button></div>
+                        <div class="hero-art" aria-hidden="true"><div class="hero-orbit"></div><div class="hero-coin"><i class="fas fa-coins"></i></div><span class="hero-art-label"><i class="fas fa-users"></i> Stronger together</span></div>
+                    </div>
                     <div class="dashboard-stats">
+                        <div class="stat-card">
+                            <i class="fas fa-wallet"></i><p>Combined fund size</p><h3>${Utils.formatIndianCurrency(totalFund)}</h3><small>Across all your chits, not your balance</small>
+                        </div>
                         <div class="stat-card">
                             <i class="fas fa-list"></i>
                             <h3>${totalChits}</h3>
@@ -268,35 +303,14 @@ class App {
                         </div>
                     </div>
                     
-                    <div class="card">
-                        <h3>Welcome to ChitFund Management</h3>
-                        <p>Manage your chit funds, track payments, and invite members.</p>
-                        
-                        <div style="margin-top: 20px;">
-                            <button class="btn btn-primary" onclick="app.navigateToPage('chits')">
-                                <i class="fas fa-list"></i> View My Chits
-                            </button>
-                            <button class="btn btn-success" onclick="app.navigateToPage('create-chit')">
-                                <i class="fas fa-plus"></i> Create New Chit
-                            </button>
-                        </div>
-                    </div>
-                    
                     ${totalChits > 0 ? `
-                        <div class="card">
-                            <h3>Recent Chits</h3>
+                        <div class="portfolio-section">
+                            <div class="section-header"><div><h3>Your chits</h3><p>Pick up where you left off.</p></div><button class="btn btn-secondary" onclick="app.navigateToPage('chits')">View all <i class="fas fa-arrow-right"></i></button></div>
                             <div class="chit-grid">
                                 ${chits.slice(0, 3).map(chit => this.createChitCard(chit)).join('')}
                             </div>
-                            ${totalChits > 3 ? `
-                                <div style="text-align: center; margin-top: 20px;">
-                                    <button class="btn btn-secondary" onclick="app.navigateToPage('chits')">
-                                        View All Chits
-                                    </button>
-                                </div>
-                            ` : ''}
                         </div>
-                    ` : ''}
+                    ` : `<div class="empty-state"><i class="fas fa-seedling"></i><h3>Your next goal starts here</h3><p>Create your first chit and invite your community to save together.</p><button class="btn btn-primary" onclick="app.navigateToPage('create-chit')">Create your first chit</button></div>`}
                 </div>
             `;
         } catch (error) {
@@ -342,7 +356,8 @@ class App {
         
         try {
             const response = await chitAPI.getChits();
-            const chits = response.success ? response.data : [];
+            if (!response.success) throw new Error(response.message || 'Unable to load your chits');
+            const chits = response.data;
             
             contentArea.innerHTML = `
                 <div class="chit-list">
@@ -351,8 +366,8 @@ class App {
                         Using ${API_CONFIG.useMockData ? 'Mock' : 'Live'} Data
                     </div>
                     
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
-                        <h2>My Chits</h2>
+                    <div class="page-header">
+                        <div><p class="eyebrow">YOUR SAVINGS COMMUNITY</p><h2>My Chits</h2><p>All your funds, organized in one place.</p></div>
                         <button class="btn btn-success" onclick="app.navigateToPage('create-chit')">
                             <i class="fas fa-plus"></i> Create New Chit
                         </button>
@@ -368,12 +383,31 @@ class App {
                             </button>
                         </div>
                     ` : `
-                        <div class="chit-grid">
+                        <div class="chit-toolbar">
+                            <div class="search-field"><i class="fas fa-search" aria-hidden="true"></i><input type="search" id="chit-search" aria-label="Search chits by name" placeholder="Search your chits..."></div>
+                            <select id="chit-status" aria-label="Filter chits by status"><option value="">All statuses</option><option value="ACTIVE">Active</option><option value="OPEN">Open for joining</option><option value="CLOSED">Completed</option></select>
+                            <span id="chit-result-count" role="status">${chits.length} chits</span>
+                        </div>
+                        <div class="chit-grid" id="chit-results">
                             ${chits.map(chit => this.createChitCard(chit)).join('')}
                         </div>
                     `}
                 </div>
             `;
+            const search = document.getElementById('chit-search');
+            const status = document.getElementById('chit-status');
+            if (search && status) {
+                const filterChits = () => {
+                    const query = search.value.trim().toLocaleLowerCase();
+                    const filtered = chits.filter(chit => chit.name.toLocaleLowerCase().includes(query) && (!status.value || chit.status === status.value));
+                    document.getElementById('chit-results').innerHTML = filtered.length
+                        ? filtered.map(chit => this.createChitCard(chit)).join('')
+                        : '<div class="empty-state search-empty"><i class="fas fa-search"></i><h3>No matching chits</h3><p>Try a different name or choose another status.</p></div>';
+                    document.getElementById('chit-result-count').textContent = `${filtered.length} of ${chits.length} chits`;
+                };
+                search.addEventListener('input', filterChits);
+                status.addEventListener('change', filterChits);
+            }
         } catch (error) {
             console.error('Error loading chits:', error);
             contentArea.innerHTML = `
@@ -425,19 +459,20 @@ class App {
         
         contentArea.innerHTML = `
             <div class="create-chit">
-                <h2>Create New Chit</h2>
-                <div class="card">
+                <div class="page-header"><div><p class="eyebrow">BUILD SOMETHING TOGETHER</p><h2>Create a chit</h2><p>Set the details. Invite your people. Start saving.</p></div></div>
+                <div class="create-layout"><div class="card">
                     <form id="createChitForm">
-                        <div class="form-group">
+                        <h3>Fund details</h3><p class="form-intro">Choose an amount and schedule that work for your group.</p>
+                        <div class="form-grid"><div class="form-group form-full">
                             <label for="chitName">Chit Name</label>
-                            <input type="text" id="chitName" name="chitName" required>
+                            <input type="text" id="chitName" name="chitName" placeholder="e.g. Family savings fund" required>
                         </div>
                         
                         <div class="form-group">
                             <label for="fundAmount">Fund Amount (₹)</label>
                             <input type="number" id="fundAmount" name="fundAmount" 
-                                   min="100000" max="5000000" step="1000" required>
-                            <small>Amount must be between ₹1L and ₹50L</small>
+                                   min="100000" max="5000000" step="1000" placeholder="e.g. 100000" aria-describedby="fund-hint" required>
+                            <small id="fund-hint">Choose between ₹1 lakh and ₹50 lakh.</small>
                         </div>
                         
                         <div class="form-group">
@@ -472,10 +507,11 @@ class App {
                                 <option value="RANDOM">Random</option>
                                 <option value="VOTING">Voting</option>
                             </select>
+                            <small>Random selection or a vote by your group.</small>
                         </div>
-                        
-                        <div style="display: flex; gap: 10px;">
-                            <button type="submit" class="btn btn-success">
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" id="create-chit-btn" class="btn btn-success">
                                 <span class="btn-text">
                                     <i class="fas fa-plus"></i> Create Chit
                                 </span>
@@ -489,9 +525,9 @@ class App {
                         </div>
                     </form>
                     
-                    <div id="create-chit-error" class="error-message hidden"></div>
-                    <div id="create-chit-success" class="success-message hidden"></div>
-                </div>
+                    <div id="create-chit-error" class="error-message hidden" role="alert"></div>
+                    <div id="create-chit-success" class="success-message hidden" role="status"></div>
+                </div><aside class="creation-preview"><span class="eyebrow">PLAN AT A GLANCE</span><h3>Make room for your goals</h3><p>Your monthly contribution is the fund amount divided by the number of members.</p><div class="preview-value"><span>Monthly contribution per member</span><strong id="contribution-preview" role="status">Add your fund details</strong></div><p class="preview-note"><i class="fas fa-info-circle"></i> This estimate excludes any fees or adjustments. Check your group's terms before joining.</p></aside></div>
             </div>
         `;
         
@@ -499,6 +535,13 @@ class App {
         document.getElementById('createChitForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             await this.handleCreateChit(e);
+        });
+        document.getElementById('createChitForm').addEventListener('input', () => {
+            const amount = Number(document.getElementById('fundAmount').value);
+            const members = Number(document.getElementById('memberCount').value);
+            document.getElementById('contribution-preview').textContent = amount > 0 && members > 0
+                ? Utils.formatCurrency(Math.floor(amount * 100 / members))
+                : 'Add your fund details';
         });
     }
 
@@ -512,7 +555,7 @@ class App {
             return;
         }
         
-        Utils.setLoading('createChitForm', true);
+        Utils.setLoading('create-chit-btn', true);
         Utils.hideMessages();
         
         try {
@@ -530,6 +573,7 @@ class App {
             if (response.success) {
                 Utils.showSuccess('Chit created successfully!', 'create-chit-success');
                 form.reset();
+                document.getElementById('contribution-preview').textContent = 'Add your fund details';
                 setTimeout(() => {
                     this.navigateToPage('chits');
                 }, 2000);
@@ -540,7 +584,7 @@ class App {
             console.error('Error creating chit:', error);
             Utils.showError(`Error: ${error.message}`, 'create-chit-error');
         } finally {
-            Utils.setLoading('createChitForm', false);
+            Utils.setLoading('create-chit-btn', false);
         }
     }
 
@@ -598,16 +642,13 @@ class App {
         return `
             <div class="chit-card ${roleClass}">
                 <div class="chit-header">
-                    <h4>${chit.name}</h4>
+                    <h4>${Utils.escapeHTML(chit.name)}</h4>
                     <div class="role-badge ${roleInfo.badgeClass}">
                         <i class="${roleInfo.icon}"></i>
                         <span>${roleInfo.label}</span>
                     </div>
                 </div>
-                <div class="chit-info">
-                    <label>Amount:</label>
-                    <span>${Utils.formatIndianCurrency(chit.fundAmount)}</span>
-                </div>
+                <div class="chit-fund-value">${Utils.formatIndianCurrency(chit.fundAmount)}<small>Fund amount</small></div>
                 <div class="chit-info">
                     <label>Tenure:</label>
                     <span>${chit.tenure} months</span>
@@ -671,12 +712,13 @@ class App {
             const chitDetails = await chitManager.getChitDetails(chitId);
             this.currentPage = 'chit-details';
             this.currentChitId = chitId;
+            this.updateNavigation('chit-details');
             
             // Load chit details page
             await this.loadChitDetailsPage(chitDetails);
             
             // Update browser history
-            history.pushState({ page: 'chit-details', chitId }, '', `/chit/${chitId}`);
+            history.pushState({ page: 'chit-details', chitId }, '', `#chit/${chitId}`);
         } catch (error) {
             console.error('Error loading chit details:', error);
             Utils.showError(`Failed to load chit details: ${error.message}`);
@@ -827,7 +869,7 @@ class App {
                     Using ${API_CONFIG.useMockData ? 'Mock' : 'Live'} Data
                 </div>
                 
-                <h2>Settings</h2>
+                <div class="page-header"><div><p class="eyebrow">MAKE IT YOUR WORKSPACE</p><h2>Settings</h2><p>Manage your data source and backend connection.</p></div></div>
                 
                 <div class="settings-section">
                     <h3>Data Source</h3>
@@ -879,7 +921,7 @@ class App {
                                 </div>
                             </div>
                             <div class="settings-control">
-                                <input type="url" id="backendUrl" class="form-control" 
+                                <input type="url" id="backendUrl" class="form-control" aria-label="Backend URL"
                                        value="${config.baseURL}" placeholder="http://localhost:8080/api/v1">
                             </div>
                         </div>
@@ -892,7 +934,7 @@ class App {
                                 </div>
                             </div>
                             <div class="settings-control">
-                                <input type="number" id="apiTimeout" class="form-control" 
+                                <input type="number" id="apiTimeout" class="form-control" aria-label="Request timeout in milliseconds"
                                        value="${config.timeout}" min="1000" max="30000" step="1000">
                             </div>
                         </div>
@@ -913,8 +955,8 @@ class App {
                     </div>
                 </div>
                 
-                <div id="settings-error" class="error-message hidden"></div>
-                <div id="settings-success" class="success-message hidden"></div>
+                <div id="settings-error" class="error-message hidden" role="alert"></div>
+                <div id="settings-success" class="success-message hidden" role="status"></div>
             </div>
         `;
         
@@ -1033,7 +1075,7 @@ class App {
                 
                 <div class="page-header">
                     <div>
-                        <h2><i class="fas fa-coins"></i> ${chit.name}</h2>
+                        <h2><i class="fas fa-coins"></i> ${Utils.escapeHTML(chit.name)}</h2>
                         <p class="breadcrumb">
                             <button class="btn-link" onclick="app.navigateToPage('chits')">My Chits</button>
                             <i class="fas fa-chevron-right"></i>
@@ -1193,8 +1235,9 @@ class App {
     navigateToInviteMembers(chitId) {
         this.currentPage = 'invite-members';
         this.currentChitId = chitId;
+        this.updateNavigation('invite-members');
         this.loadPageContent('invite-members');
-        history.pushState({ page: 'invite-members', chitId }, '', `/chit/${chitId}/invite`);
+        history.pushState({ page: 'invite-members', chitId }, '', `#chit/${chitId}/invite`);
     }
 
     async getContactsList() {
@@ -1221,6 +1264,7 @@ class App {
                 <div class="contact-item ${isAlreadyMember ? 'already-member' : ''}" data-contact-id="${contact.id}">
                     <div class="contact-checkbox">
                         <input type="checkbox" id="contact-${contact.id}" 
+                               aria-label="Select ${Utils.escapeHTML(contact.name)}"
                                ${isAlreadyMember ? 'disabled' : ''} 
                                onchange="app.updateSelectedCount()">
                     </div>

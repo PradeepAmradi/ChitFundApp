@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ChitFund Management</title>
+    <meta name="theme-color" content="#087f68">
     <link rel="stylesheet" href="css/styles.css?v=3.0">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
@@ -25,7 +26,9 @@
                             <i class="fas fa-coins"></i>
                         </div>
                         <h1 class="brand-title">ChitFund</h1>
-                        <p class="brand-tagline">Modern chit fund management,<br>simplified for everyone.</p>
+                        <p class="brand-eyebrow">SAVE TOGETHER. GROW TOGETHER.</p>
+                        <p class="brand-tagline">Your community.<br>Your goals.<br>One clear view.</p>
+                        <p class="brand-description">Bring your chit funds, members, and contributions together in a simpler workspace.</p>
                         <div class="brand-features">
                             <div class="brand-feature"><i class="fas fa-shield-alt"></i><span>Secure & Transparent</span></div>
                             <div class="brand-feature"><i class="fas fa-users"></i><span>Easy Member Management</span></div>
@@ -66,7 +69,7 @@
                                     <span>Continue with Microsoft</span>
                                 </button>
                                 <button type="button" class="btn btn-oauth" id="mock-signin-btn" onclick="authManager.handleMockModeLogin()">
-                                    <span>Try Mock Mode</span>
+                                    <i class="fas fa-flask" aria-hidden="true"></i><span>Explore the demo</span>
                                 </button>
                             </div>
 
@@ -76,22 +79,23 @@
 
                             <form id="loginForm">
                                 <div class="form-group floating-label">
-                                    <input type="email" id="email" name="email" placeholder=" " required>
+                                    <input type="email" id="email" name="email" placeholder=" " autocomplete="email" required>
                                     <label for="email">Email address</label>
                                     <div class="input-icon"><i class="fas fa-envelope"></i></div>
                                 </div>
                                 <button type="submit" id="send-otp-btn" class="btn btn-primary btn-block">
-                                    <span class="btn-text">Send OTP <i class="fas fa-arrow-right"></i></span>
+                                    <span class="btn-text">Continue with email <i class="fas fa-arrow-right"></i></span>
                                     <span class="btn-loading hidden">
                                         <i class="fas fa-spinner fa-spin"></i> Sending...
                                     </span>
                                 </button>
                             </form>
+                            <p class="login-note">No password to remember. We'll email you a one-time sign-in code.</p>
                         </div>
 
                         <div id="otp-form" class="hidden">
                             <div class="login-header">
-                                <button type="button" class="btn-back" id="back-to-login">
+                                <button type="button" class="btn-back" id="back-to-login" aria-label="Back to sign in">
                                     <i class="fas fa-arrow-left"></i>
                                 </button>
                                 <h2>Check your email</h2>
@@ -99,13 +103,13 @@
                             </div>
                             <form id="otpForm">
                                 <div class="otp-input-group">
-                                    <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="0" autocomplete="one-time-code">
-                                    <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="1">
-                                    <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="2">
+                                    <input type="text" class="otp-digit" aria-label="Code digit 1" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="0" autocomplete="one-time-code">
+                                    <input type="text" class="otp-digit" aria-label="Code digit 2" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="1">
+                                    <input type="text" class="otp-digit" aria-label="Code digit 3" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="2">
                                     <div class="otp-separator"></div>
-                                    <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="3">
-                                    <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="4">
-                                    <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="5">
+                                    <input type="text" class="otp-digit" aria-label="Code digit 4" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="3">
+                                    <input type="text" class="otp-digit" aria-label="Code digit 5" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="4">
+                                    <input type="text" class="otp-digit" aria-label="Code digit 6" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="5">
                                 </div>
                                 <!-- Hidden field to collect the full OTP for the existing JS -->
                                 <input type="hidden" id="otp" name="otp">
@@ -119,8 +123,8 @@
                             <p class="resend-hint">Didn't receive a code? <a href="#" id="resend-otp">Resend</a></p>
                         </div>
 
-                        <div id="error-message" class="error-message hidden"></div>
-                        <div id="success-message" class="success-message hidden"></div>
+                        <div id="error-message" class="error-message hidden" role="alert"></div>
+                        <div id="success-message" class="success-message hidden" role="status"></div>
                     </div>
                 </div>
             </div>
@@ -128,16 +132,18 @@
 
         <!-- Main App Section -->
         <div id="main-section" class="section hidden">
+            <a class="skip-link" href="#content-area">Skip to content</a>
             <!-- Header -->
             <header class="header">
                 <div class="container">
                     <div class="header-content">
                         <div class="logo">
                             <i class="fas fa-coins"></i>
-                            <h1>ChitFund Management</h1>
+                            <div><h1>ChitFund</h1><span class="logo-caption">Your savings workspace</span></div>
                         </div>
-                        <nav class="nav">
-                            <button class="nav-btn active" data-page="dashboard">
+                        <nav class="nav" aria-label="Main navigation">
+                            <span class="nav-caption">WORKSPACE</span>
+                            <button class="nav-btn active" data-page="dashboard" aria-current="page">
                                 <i class="fas fa-tachometer-alt"></i> Dashboard
                             </button>
                             <button class="nav-btn" data-page="chits">
@@ -150,6 +156,7 @@
                                 <i class="fas fa-cog"></i> Settings
                             </button>
                             <div class="mock-toggle-container">
+                                <p class="nav-caption">DATA SOURCE</p>
                                 <label class="mock-toggle">
                                     <input type="checkbox" id="mockDataToggle" checked>
                                     <span class="toggle-slider"></span>
@@ -157,7 +164,7 @@
                                 </label>
                             </div>
                             <button class="nav-btn" id="logout-btn">
-                                <i class="fas fa-sign-out-alt"></i> Logout
+                                <i class="fas fa-sign-out-alt"></i> Sign out
                             </button>
                         </nav>
                     </div>
@@ -167,8 +174,14 @@
             <!-- Main Content -->
             <main class="main-content">
                 <div class="container">
-                    <div id="connection-warning" class="error-message hidden" style="margin-bottom: 20px;"></div>
-                    <div id="content-area">
+                    <div class="workspace-bar">
+                        <span class="workspace-label">A little clarity. A lot of possibility.</span>
+                        <div class="user-profile"><span class="user-avatar" id="user-avatar" aria-hidden="true">CF</span><span id="user-name">Your account</span></div>
+                    </div>
+                    <div id="connection-warning" class="error-message hidden" role="alert"></div>
+                    <div id="main-error" class="error-message hidden" role="alert"></div>
+                    <div id="main-success" class="success-message hidden" role="status"></div>
+                    <div id="content-area" tabindex="-1">
                         <!-- Content will be loaded here -->
                     </div>
                 </div>

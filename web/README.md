@@ -21,28 +21,12 @@ A modern, responsive web application for managing chit funds with full API integ
 
 ## Getting Started
 
-### Prerequisites
+For a standalone demo, run `python3 web/server.py` from the repository root, open
+[http://localhost:8080](http://localhost:8080), and select **Explore the demo**.
+Python 3 is the only prerequisite for this mode.
 
-1. ChitFund backend server running on port 8080
-2. Python 3.x installed (for development server)
-
-### Running the Web Application
-
-1. **Start the Backend Server** (in the project root):
-   ```bash
-   ./gradlew :backend:run
-   ```
-
-2. **Start the Web Server** (in a new terminal):
-   ```bash
-   cd web
-   python3 server.py
-   ```
-
-3. **Open your browser** and navigate to:
-   ```
-   http://localhost:3000
-   ```
+For live data, stop the Python server and follow the [live backend setup](../DEVELOPMENT.md#live-backend-and-web-ui).
+The backend serves the web assets and API on the same origin; no separate web server or JavaScript configuration change is needed.
 
 ## File Structure
 
@@ -81,10 +65,17 @@ web/
 - Member invitation system
 
 ### User Experience
-- Responsive design for all screen sizes
-- Loading states and error handling
-- Success/error message feedback
-- Intuitive navigation
+- Light fintech workspace with emerald accents, a desktop sidebar, and compact mobile navigation
+- Dashboard fund-size overview (not an account balance), status metrics, and quick access to chits
+- Search chits by name and filter by status; both filters work together
+- Two-column fund creation form with a live monthly contribution estimate
+- Consistent member, payment, invitation, and connection settings panels
+- Keyboard-accessible data switches, skip link, visible focus, labeled OTP inputs, and reduced-motion support
+- Loading states and success/error feedback visible in the active workspace
+
+Use **Explore the demo** on the sign-in screen to try the interface without a backend.
+Demo data is explicitly labeled; switching to live data retains the existing re-authentication flow.
+The contribution preview divides the fund amount by member count and excludes fees or adjustments.
 
 ## API Integration
 
@@ -103,6 +94,23 @@ The web application integrates with the following backend endpoints:
 - `POST /api/v1/chits/{id}/join` - Join chit
 
 ## Development
+
+### UX Regression Checks
+
+From this directory:
+
+```bash
+npm ci
+npx playwright install chromium
+# On Linux, if browser system libraries are missing:
+# npx playwright install-deps chromium
+npm test
+```
+
+The tests start their own local server and check six viewport widths, combined
+search/status filters, contribution estimates, submission feedback, keyboard
+switches, and unavailable API states. They use demo data and do not require a
+running backend.
 
 ### Adding New Features
 

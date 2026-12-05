@@ -68,6 +68,9 @@ class Utils {
     }
 
     static showError(message, containerId = 'error-message') {
+        if (containerId === 'error-message' && document.querySelector('#main-section:not(.hidden)')) {
+            containerId = 'main-error';
+        }
         const errorDiv = document.getElementById(containerId);
         if (errorDiv) {
             errorDiv.textContent = message;
@@ -79,6 +82,9 @@ class Utils {
     }
 
     static showSuccess(message, containerId = 'success-message') {
+        if (containerId === 'success-message' && document.querySelector('#main-section:not(.hidden)')) {
+            containerId = 'main-success';
+        }
         const successDiv = document.getElementById(containerId);
         if (successDiv) {
             successDiv.textContent = message;
@@ -119,6 +125,12 @@ class Utils {
         if (className) element.className = className;
         if (innerHTML) element.innerHTML = innerHTML;
         return element;
+    }
+
+    static escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[character]);
     }
 
     static debounce(func, wait) {
