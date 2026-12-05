@@ -141,6 +141,7 @@ After successful deployment:
    - Verify all secrets are correctly configured
    - Check Azure service principal permissions
    - Review workflow logs for specific errors
+   - If the log reports `AADSTS7000222` or an expired client secret, create a replacement secret for the service principal used by `AZURE_CREDENTIALS`, then update that GitHub secret's `clientSecret` value while preserving its `clientId`, `subscriptionId`, and `tenantId`. Keep the credential JSON in GitHub Secrets; do not commit it. Remove the old Azure secret after a deployment succeeds.
 
 3. **Database connection issues**
    - Confirm firewall rules allow Azure services
