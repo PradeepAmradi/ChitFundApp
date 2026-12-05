@@ -6,9 +6,10 @@ import io.ktor.server.routing.*
 import io.ktor.server.http.content.*
 import io.ktor.http.*
 import com.chitfund.backend.routes.*
+import com.chitfund.backend.services.OAuthService
 import java.io.File
 
-fun Application.configureRouting() {
+fun Application.configureRouting(oauth: OAuthService) {
     routing {
         // Basic API endpoints 
         get("/api") {
@@ -27,7 +28,7 @@ fun Application.configureRouting() {
         // API routes
         route("/api/v1") {
             authRoutes()
-            oauthRoutes()
+            oauthRoutes(oauth)
             chitRoutes()
             userRoutes()
         }

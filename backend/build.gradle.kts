@@ -68,3 +68,12 @@ ktor {
         archiveFileName.set("chitfund-backend.jar")
     }
 }
+
+tasks.register<Jar>("parityFixtureJar") {
+    dependsOn("jvmTestClasses", "buildFatJar")
+    from(kotlin.targets["jvm"].compilations["test"].output.allOutputs)
+    include("com/chitfund/backend/parity/**")
+    archiveFileName.set("parity-fixture.jar")
+    manifest.attributes("Main-Class" to "com.chitfund.backend.parity.ProviderFixtureKt",
+        "Class-Path" to "chitfund-backend.jar")
+}

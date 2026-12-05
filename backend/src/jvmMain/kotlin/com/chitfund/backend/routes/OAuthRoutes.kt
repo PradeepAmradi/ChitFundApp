@@ -2,6 +2,7 @@ package com.chitfund.backend.routes
 
 import io.ktor.http.*
 import io.ktor.server.application.*
+import io.ktor.server.plugins.origin
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -34,8 +35,7 @@ data class OAuthProviderInfo(
     val authUrl: String? = null
 )
 
-fun Route.oauthRoutes() {
-    val oauthService = OAuthService()
+fun Route.oauthRoutes(oauthService: OAuthService) {
     val authService = AuthService()
 
     route("/auth/oauth") {
@@ -184,26 +184,7 @@ fun Route.oauthRoutes() {
                 val oauthUser = oauthService.consumeExchangeCode(request.code)
 
                 // Find or create user in the database, and record OAuth link
-                val authResponse = transaction {
-                    val user = findOrCreateOAuthUser(oauthUser.email, oauthUser.name)
-
-                    // Record the OAuth link (idempotent)
-                    linkOAuthAccount(
-                        userId     = UUID.fromString(user.id),
-                        provider   = oauthUser.provider,
-                        providerId = oauthUser.providerId,
-                        email      = oauthUser.email
-                    )
-
-                    val tokens = authService.generateTokens(user.id)
-                    AuthResponse(
-                        success      = true,
-                        token        = tokens.accessToken,
-                        refreshToken = tokens.refreshToken,
-                        user         = user,
-                        message      = "Signed in with ${oauthUser.provider.replaceFirstChar { it.titlecase() }}"
-                    )
-                }
+                val authResponse = completeOAuthLogin(oauthUser, authService)
 
                 call.respond(HttpStatusCode.OK, authResponse)
             } catch (e: SecurityException) {
@@ -217,6 +198,16 @@ fun Route.oauthRoutes() {
 }
 
 // ── DB helpers (run inside a transaction) ────────────────────────────────────
+
+internal fun completeOAuthLogin(oauthUser: OAuthService.OAuthUserInfo, authService: AuthService) = transaction {
+    val user = findOrCreateOAuthUser(oauthUser.email, oauthUser.name)
+    linkOAuthAccount(UUID.fromString(user.id), oauthUser.provider, oauthUser.providerId, oauthUser.email)
+    val tokens = authService.generateTokens(user.id)
+    AuthResponse(
+        success = true, token = tokens.accessToken, refreshToken = tokens.refreshToken,
+        user = user, message = "Signed in with ${oauthUser.provider.replaceFirstChar { it.titlecase() }}"
+    )
+}
 
 /** Find an existing user by email, or create a new verified user. */
 private fun findOrCreateOAuthUser(email: String, name: String): User {

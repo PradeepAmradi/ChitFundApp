@@ -1,4 +1,5 @@
 #!/bin/bash
+cd "$(dirname "$0")" || exit 1
 
 echo "🚀 Starting ChitFund Development Environment"
 echo "============================================="
@@ -22,24 +23,10 @@ fi
 
 # Optional: Start backend API server on port 8081 if available
 echo "🔧 Attempting to start Backend API Server on port 8081..."
-cd ../
-./gradlew :backend:run -Dktor.deployment.port=8081 > backend.log 2>&1 &
+PORT=8081 ./start-backend.sh > backend.log 2>&1 &
 BACKEND_PID=$!
 
-# Wait a moment for backend to start (if it can)
-sleep 5
-
-# Test backend health (optional)
-curl -f http://localhost:8081/health > /dev/null 2>&1
-if [ $? -eq 0 ]; then
-    echo "✅ Backend API server is also running on port 8081!"
-    echo "📱 You can switch to Live Data mode in the app settings"
-else
-    echo "⚠️  Backend API server not available (this is okay)"
-    echo "📱 The app will work in Mock Data mode"
-    # Kill the backend process if it's not working
-    kill $BACKEND_PID 2>/dev/null
-fi
+echo "The live backend builds before listening. Check http://localhost:8081/api or backend.log."
 
 echo ""
 echo "🎉 Development environment is ready!"

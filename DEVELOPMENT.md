@@ -20,11 +20,13 @@ createdb chitfund
 
 ### 3. Backend Development
 ```bash
-# Run backend server
-./gradlew :backend:run
+# Run the ASP.NET Core host (JDK 17 and .NET 10 SDK)
+./start-backend.sh
 
 # Backend will be available at http://localhost:8080
 ```
+
+Use `./gradlew :backend:run` to run the Ktor reference instead. Both hosts use the same storage implementation. See the [parity report](./backend/parity/REPORT.md) for the endpoint matrix, PostgreSQL pool setting and commands to reproduce the end-to-end tests.
 
 ### 4. Android Development
 ```bash

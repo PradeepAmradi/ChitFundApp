@@ -6,6 +6,7 @@ on:
     paths:
       - 'backend/**'
       - 'shared/**'
+      - 'web/**'
       - 'Dockerfile'
       - '.github/workflows/azure-deploy.yml'
   pull_request:
@@ -13,6 +14,7 @@ on:
     paths:
       - 'backend/**'
       - 'shared/**'
+      - 'web/**'
       - 'Dockerfile'
   workflow_dispatch:
 
@@ -53,13 +55,23 @@ jobs:
       run: ./gradlew test
       
     - name: Build backend fat JAR
-      run: ./gradlew :backend:buildFatJar
+      run: ./gradlew :backend:parityFixtureJar
+
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: Verify ASP.NET Core HTTP parity
+      run: |
+        dotnet build backend/dotnet -c Release
+        python3 backend/parity/test_http.py
+        python3 backend/parity/test_http.py --postgres
       
     - name: Upload backend artifacts
       uses: actions/upload-artifact@v4
       with:
         name: Backend-JAR
-        path: backend/build/libs/*.jar
+        path: backend/build/libs/chitfund-backend.jar
         retention-days: 1
 
   build-and-push-image:

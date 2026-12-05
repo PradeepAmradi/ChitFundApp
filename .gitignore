@@ -17,6 +17,8 @@ dist/
 androidApp/build/
 shared/build/
 backend/build/
+backend/dotnet/bin/
+backend/dotnet/obj/
 
 # Database
 *.db

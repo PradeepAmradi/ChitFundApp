@@ -2,6 +2,7 @@ package com.chitfund.backend.services
 
 import io.ktor.client.*
 import io.ktor.client.call.*
+import io.ktor.client.engine.*
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.request.*
@@ -41,7 +42,8 @@ class OAuthService(
     private val microsoftClientSecret: String = System.getenv("MICROSOFT_CLIENT_SECRET") ?: "",
     private val microsoftTenantId: String = System.getenv("MICROSOFT_TENANT_ID") ?: "common",
     private val configuredBaseUrl: String? = System.getenv("APP_BASE_URL"),
-    private val configuredFrontendUrl: String? = System.getenv("FRONTEND_URL") ?: System.getenv("APP_BASE_URL")
+    private val configuredFrontendUrl: String? = System.getenv("FRONTEND_URL") ?: System.getenv("APP_BASE_URL"),
+    engine: HttpClientEngine = OkHttp.create()
 ) {
 
     // ── Constants ────────────────────────────────────────────────────────────
@@ -63,7 +65,7 @@ class OAuthService(
     }
 
     // ── HTTP Client ──────────────────────────────────────────────────────────
-    private val httpClient = HttpClient(OkHttp) {
+    private val httpClient = HttpClient(engine) {
         install(ContentNegotiation) {
             json(Json {
                 ignoreUnknownKeys = true

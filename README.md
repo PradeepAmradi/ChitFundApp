@@ -83,7 +83,7 @@ chitfund-app/
 - **Kotlin Multiplatform**: Shared business logic across platforms
 - **Android Native**: Jetpack Compose UI
 - **Web Application**: Modern HTML/CSS/JavaScript web app
-- **Backend API**: Ktor-based REST API
+- **Backend API**: ASP.NET Core serves the existing Kotlin services and JDBC storage. The [API parity report](./backend/parity/REPORT.md) compares it with the Ktor HTTP host.
 - **Database**: PostgreSQL with Exposed ORM
 - **CI/CD**: GitHub Actions for automated builds
 
@@ -115,13 +115,19 @@ chitfund-app/
 
 ### Running the Backend
 
-#### Using Gradle
+#### Using ASP.NET Core (JDK 17 and .NET 10 SDK)
+```bash
+./start-backend.sh
+```
+
+#### Running the Ktor reference instead
 ```bash
 ./gradlew :backend:run
 ```
 
 #### Using Docker Compose
 ```bash
+./gradlew :backend:buildFatJar
 docker-compose up
 ```
 
@@ -134,7 +140,7 @@ createdb chitfund
 export DATABASE_URL="jdbc:postgresql://localhost:5432/chitfund"
 
 # Run the backend
-./gradlew :backend:run
+./start-backend.sh
 ```
 
 ### Running the Web Application
@@ -248,7 +254,7 @@ See `IMPLEMENTATION_STATUS.md` for complete API documentation and testing instru
 - **Shared Module**: Contains data models and business logic
 - **Android App**: Jetpack Compose UI with MVVM architecture
 - **Web Application**: Modern HTML/CSS/JavaScript single-page application
-- **Backend**: Ktor server with RESTful APIs
+- **Backend**: ASP.NET Core HTTP host with the existing Kotlin service and storage layer
 - **Database**: PostgreSQL with Exposed ORM
 
 ## 📝 API Endpoints
