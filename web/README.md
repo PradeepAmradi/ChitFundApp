@@ -81,6 +81,30 @@ The contribution preview divides the fund amount by member count and excludes fe
 
 The web application integrates with the following backend endpoints:
 
+### Interactive API Explorer
+
+Open **API Explorer** from the sign-in page or workspace navigation, or visit
+[/api-docs.html](http://localhost:8080/api-docs.html) on the live backend.
+The testing page contains a union of 26 operations from the latest Ktor and
+ASP.NET Core hosts: system health/readiness, OTP login, refresh/logout, OAuth,
+profile read/update, and chit creation, invitations, joining, member review,
+starting, monthly ledgers, bidding, and settlement.
+Older hosts may not implement every operation or example field. Requests and
+examples are editable so the same explorer can target either host/version.
+
+- Filter operations, expand a row, edit path/query parameters or the JSON body, and select **Execute**.
+- The backend URL defaults to the page's origin. The Python demo server serves the explorer but does **not** implement the APIs; point it at a running backend.
+- Paste an access token or verify an OTP to capture the token pair. Protected operations send the bearer token; public operations do not. Tokens remain in this tab's memory, are not shared with the app session, and are cleared when changing the backend URL.
+- For refresh/logout, select **Use captured refresh token**, then **Execute**. Refresh rotates the tokens; logout revokes the supplied refresh token. No automatic refresh or retries hide the actual API response.
+- View the assembled request (bearer header redacted), HTTP status, elapsed time, browser-visible response headers, and JSON/plain-text/empty response bodies.
+- OAuth redirects use **Prepare browser URL**, then a new-tab link. Callbacks normally require a provider-issued code and matching state. Completing OAuth signs into the app in that tab; paste tokens into the explorer separately if needed.
+
+These are real requests, not a bulk smoke test: mutations and logout have side effects.
+Use development accounts and data. Cross-origin requests require compatible backend
+CORS and page CSP settings; prefer serving the explorer from the backend itself.
+When adding backend routes, update the operation catalog in [js/api-testing.js](js/api-testing.js)
+and run `npm test` to check explorer route coverage and request/response behavior.
+
 ### Authentication
 - `POST /api/v1/auth/login` - Login with email
 - `POST /api/v1/auth/verify-otp` - Verify OTP
